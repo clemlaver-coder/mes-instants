@@ -2,12 +2,17 @@ package com.mesinstants.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.Html;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -45,6 +50,10 @@ public class MainActivity extends Activity {
     private static final String UA =
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
     private static final int MAX_PAGES = 5;
+    private static final String RELEASE_API =
+            "https://api.github.com/repos/clemlaver-coder/mes-instants/releases/latest";
+    private static final String APK_URL_PREFIX =
+            "https://github.com/clemlaver-coder/mes-instants/releases/download/";
 
     private static final Pattern SOUND_PATTERN = Pattern.compile(
             "small-button-background\"\\s+style=\"background-color:\\s*(#[0-9A-Fa-f]{3,8})[^\"]*\"[^>]*>\\s*</div>\\s*<button[^>]*?onclick=\"play\\('([^']+)',\\s*'[^']*',\\s*'([^']+)'\\)\"[\\s\\S]{0,900}?class=\"instant-link[^\"]*\">([^<]+)</a>");
@@ -71,6 +80,7 @@ public class MainActivity extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private volatile boolean syncing = false;
     private volatile boolean cancelRequested = false;
+    private volatile boolean downloadingUpdate = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -242,6 +252,242 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String appVersion() {
+            return currentVersion();
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            Thread t = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    doCheckUpdate();
+                }
+            }, "mi-update-check");
+            t.start();
+        }
+
+        @JavascriptInterface
+        public void downloadUpdate(final String version, final String url) {
+            if (downloadingUpdate) return;
+            if (url == null || !url.startsWith(APK_URL_PREFIX) || !url.endsWith(".apk")) {
+                emitUpdateError("Lien de mise à jour invalide.");
+                return;
+            }
+            downloadingUpdate = true;
+            Thread t = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        boolean ok = doDownloadUpdate(version, url);
+                        if (ok) emitUpdateReady(version);
+                        else emitUpdateError("Téléchargement de la mise à jour impossible.");
+                    } catch (Exception e) {
+                        emitUpdateError("Téléchargement de la mise à jour impossible.");
+                    } finally {
+                        downloadingUpdate = false;
+                    }
+                }
+            }, "mi-update-download");
+            t.start();
+        }
+
+        @JavascriptInterface
+        public String installUpdate() {
+            File apk = updateApkFile();
+            if (!apk.exists() || apk.length() < 10000) return "missing";
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                try {
+                    Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName()));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ignored) {
+                }
+                return "permission";
+            }
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        ApkProvider.setApkFile(updateApkFile());
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(ApkProvider.CONTENT_URI, ApkProvider.MIME);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception e) {
+                        emitUpdateError("Aucun installateur disponible sur ce téléphone.");
+                    }
+                }
+            });
+            return "ok";
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Updates from GitHub releases
+    // ------------------------------------------------------------------
+
+    private String currentVersion() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi.versionName == null ? "0" : pi.versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    private File updateApkFile() {
+        return new File(new File(getCacheDir(), "update"), "MesInstants-update.apk");
+    }
+
+    private static String cleanVersion(String v) {
+        if (v == null) return "";
+        v = v.trim();
+        if (v.startsWith("v") || v.startsWith("V")) v = v.substring(1);
+        return v;
+    }
+
+    private static boolean isNewer(String latest, String current) {
+        String[] a = cleanVersion(latest).split("[^0-9]+");
+        String[] b = cleanVersion(current).split("[^0-9]+");
+        int n = Math.max(a.length, b.length);
+        for (int i = 0; i < n; i++) {
+            int x = 0, y = 0;
+            try { if (i < a.length && !a[i].isEmpty()) x = Integer.parseInt(a[i]); } catch (Exception ignored) {}
+            try { if (i < b.length && !b[i].isEmpty()) y = Integer.parseInt(b[i]); } catch (Exception ignored) {}
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
+    private void doCheckUpdate() {
+        String current = currentVersion();
+        try {
+            String body = fetchText(RELEASE_API);
+            if (body == null) {
+                emitUpdateError("Impossible de joindre GitHub. Vérifiez votre connexion.");
+                return;
+            }
+            JSONObject rel = new JSONObject(body);
+            String tag = cleanVersion(rel.optString("tag_name", ""));
+            String notes = rel.optString("body", "");
+            String apkUrl = null;
+            long apkSize = 0;
+            JSONArray assets = rel.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.optJSONObject(i);
+                    if (a == null) continue;
+                    String name = a.optString("name", "");
+                    if (name.endsWith(".apk")) {
+                        apkUrl = a.optString("browser_download_url", "");
+                        apkSize = a.optLong("size", 0);
+                        break;
+                    }
+                }
+            }
+            if (apkUrl == null || apkUrl.isEmpty() || !isNewer(tag, current)) {
+                JSONObject o = new JSONObject();
+                o.put("current", current);
+                emit("update-none", o);
+                return;
+            }
+            JSONObject o = new JSONObject();
+            o.put("available", true);
+            o.put("version", tag);
+            o.put("current", current);
+            o.put("url", apkUrl);
+            o.put("size", apkSize);
+            o.put("notes", notes.length() > 400 ? notes.substring(0, 400) : notes);
+            emit("update", o);
+        } catch (Exception e) {
+            emitUpdateError("Impossible de vérifier la mise à jour.");
+        }
+    }
+
+    private boolean doDownloadUpdate(String version, String urlStr) {
+        HttpURLConnection conn = null;
+        File dst = updateApkFile();
+        File dir = dst.getParentFile();
+        if (dir != null && !dir.exists()) dir.mkdirs();
+        File tmp = new File(dst.getAbsolutePath() + ".tmp");
+        FileOutputStream fos = null;
+        try {
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", UA);
+            conn.setRequestProperty("Accept", "application/vnd.android.package-archive,*/*");
+            int code = conn.getResponseCode();
+            if (code != 200) return false;
+            long total = conn.getContentLength();
+            InputStream in = conn.getInputStream();
+            fos = new FileOutputStream(tmp);
+            byte[] buf = new byte[8192];
+            int n;
+            long written = 0;
+            long lastEmit = 0;
+            while ((n = in.read(buf)) != -1) {
+                fos.write(buf, 0, n);
+                written += n;
+                if (written - lastEmit >= 16384 || (total > 0 && written >= total)) {
+                    lastEmit = written;
+                    emitUpdateProgress(written, total);
+                }
+            }
+            fos.flush();
+            fos.close();
+            fos = null;
+            in.close();
+            if (written < 10000) {
+                tmp.delete();
+                return false;
+            }
+            if (dst.exists()) dst.delete();
+            if (!tmp.renameTo(dst)) return false;
+            emitUpdateProgress(written, total > 0 ? total : written);
+            return true;
+        } catch (Exception e) {
+            try { if (fos != null) fos.close(); } catch (Exception ignored) {}
+            tmp.delete();
+            return false;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void emitUpdateProgress(long done, long total) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("done", done);
+            o.put("total", total);
+            emit("update-progress", o);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void emitUpdateReady(String version) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("version", version);
+            emit("update-ready", o);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void emitUpdateError(String message) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("message", message);
+            emit("update-error", o);
+        } catch (Exception ignored) {
         }
     }
 
