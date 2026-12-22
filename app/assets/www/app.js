@@ -302,7 +302,7 @@
     $('#syncTitle').textContent = mode === 'search' ? 'Recherche « ' + query.trim() + ' »' : 'Synchronisation des tendances';
     $('#syncText').textContent = 'Connexion à MyInstants…';
     $('#syncBar').style.width = '2%';
-    Native.sync(mode, query ? query.trim() : '', 2);
+    Native.sync(mode, query ? query.trim() : '', mode === 'search' ? 3 : 4);
   }
 
   function onProgress(d) {
@@ -361,7 +361,7 @@
     try {
       if (hasNative() && Native.appVersion) return String(Native.appVersion());
     } catch (e) {}
-    return '1.2';
+    return '1.3';
   }
 
   function renderUpdate() {
