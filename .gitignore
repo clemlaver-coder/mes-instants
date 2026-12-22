@@ -1,0 +1,4 @@
+build/
+*.idsig
+shots/
+.DS_Store
