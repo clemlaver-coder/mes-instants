@@ -62,6 +62,18 @@
         <p>Les sons sont récupérés depuis le serveur MyInstants et enregistrés sur votre téléphone. Une fois synchronisés, ils fonctionnent hors connexion.</p>
       </div>
 
+      <div id="updateCard" class="update-card" hidden>
+        <div class="update-head">
+          <span class="update-badge">MISE À JOUR</span>
+          <span id="updateVersion" class="update-version"></span>
+        </div>
+        <div id="updateText" class="update-text"></div>
+        <div class="bar"><div id="updateBar" class="bar-fill"></div></div>
+        <div class="update-actions">
+          <button id="updateBtn" class="btn btn-primary" type="button">Mettre à jour</button>
+        </div>
+      </div>
+
       <div class="card">
         <label class="label" for="searchInput">Rechercher un son</label>
         <div class="search-row">
@@ -93,6 +105,14 @@
         </div>
         <div class="bar"><div id="syncBar" class="bar-fill"></div></div>
         <div id="syncText" class="sync-text">Connexion à MyInstants…</div>
+      </div>
+
+      <div class="card row">
+        <div class="grow">
+          <div class="card-title">Version de l'application</div>
+          <div id="appVersion" class="card-sub">Version 1.2</div>
+        </div>
+        <button id="checkUpdateBtn" class="btn btn-soft" type="button">Vérifier</button>
       </div>
 
       <p class="foot">Chaque synchronisation télécharge jusqu'à 2 pages de sons. Source : myinstants.com. Application non officielle, sans lien avec MyInstants.</p>

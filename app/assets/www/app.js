@@ -15,6 +15,10 @@
   var online = true;
   var pendingDelete = null;
   var toastTimer = null;
+  var updateInfo = null;
+  var updateState = 'idle'; // idle | downloading | ready | permission
+  var updatePercent = 0;
+  var checkManual = false;
 
   function load() {
     try {
@@ -350,6 +354,89 @@
   }
 
   // ------------------------------------------------------------------
+  // Mise à jour depuis GitHub
+  // ------------------------------------------------------------------
+
+  function appVersion() {
+    try {
+      if (hasNative() && Native.appVersion) return String(Native.appVersion());
+    } catch (e) {}
+    return '1.2';
+  }
+
+  function renderUpdate() {
+    var verEl = $('#appVersion');
+    if (verEl) verEl.textContent = 'Version ' + appVersion();
+    var card = $('#updateCard');
+    if (!card) return;
+    if (!updateInfo || !updateInfo.version) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    $('#updateVersion').textContent = 'Version ' + updateInfo.version;
+    var text = $('#updateText');
+    var btn = $('#updateBtn');
+    var bar = $('#updateBar');
+    var showBar = false;
+    if (updateState === 'downloading') {
+      showBar = true;
+      bar.style.width = Math.max(2, updatePercent) + '%';
+      text.textContent = 'Téléchargement de la mise à jour… ' + Math.round(updatePercent) + ' %';
+      btn.textContent = 'Téléchargement…';
+      btn.disabled = true;
+    } else if (updateState === 'ready') {
+      text.textContent = 'Mise à jour téléchargée. Touchez Installer, puis confirmez.';
+      btn.textContent = 'Installer';
+      btn.disabled = false;
+    } else if (updateState === 'permission') {
+      text.textContent = 'Autorisez l\'installation depuis cette source dans les réglages, puis revenez ici et touchez Réessayer.';
+      btn.textContent = 'Réessayer';
+      btn.disabled = false;
+    } else {
+      text.textContent = 'La version ' + updateInfo.version + ' est disponible (vous avez la ' + appVersion() + ').';
+      btn.textContent = 'Mettre à jour';
+      btn.disabled = false;
+    }
+    if (bar && bar.parentNode) bar.parentNode.hidden = !showBar;
+  }
+
+  function checkUpdate(manual) {
+    checkManual = !!manual;
+    if (!hasNative() || !Native.checkUpdate) {
+      if (manual) toast('Vérification indisponible.');
+      return;
+    }
+    if (!checkOnline()) {
+      if (manual) toast('Hors connexion : impossible de vérifier la mise à jour.');
+      return;
+    }
+    if (manual) toast('Recherche d\'une mise à jour…');
+    Native.checkUpdate();
+  }
+
+  function onUpdateClick() {
+    if (!updateInfo || !hasNative()) return;
+    if (updateState === 'downloading') return;
+    if (updateState === 'idle') {
+      updateState = 'downloading';
+      updatePercent = 0;
+      renderUpdate();
+      Native.downloadUpdate(updateInfo.version, updateInfo.url);
+      return;
+    }
+    var res = Native.installUpdate();
+    if (res === 'permission') {
+      updateState = 'permission';
+      renderUpdate();
+    } else if (res !== 'ok') {
+      updateState = 'idle';
+      renderUpdate();
+      toast('Mise à jour introuvable. Téléchargez-la à nouveau.');
+    }
+  }
+
+  // ------------------------------------------------------------------
   // Native events
   // ------------------------------------------------------------------
 
@@ -372,6 +459,32 @@
       playing = null;
       renderPlayer();
       updatePlayingTiles();
+    } else if (type === 'update') {
+      updateInfo = data || null;
+      updateState = 'idle';
+      renderUpdate();
+      if (updateInfo && updateInfo.version) {
+        toast('Mise à jour disponible : version ' + updateInfo.version);
+      }
+      checkManual = false;
+    } else if (type === 'update-none') {
+      if (checkManual) toast('Vous avez déjà la dernière version (' + appVersion() + ').');
+      checkManual = false;
+    } else if (type === 'update-error') {
+      var wasDownloading = updateState === 'downloading';
+      if (wasDownloading) updateState = updateInfo && updateInfo.version ? 'idle' : 'idle';
+      renderUpdate();
+      toast((data && data.message) || 'Mise à jour impossible.');
+      checkManual = false;
+    } else if (type === 'update-progress') {
+      var total = data && data.total ? data.total : 0;
+      var done = data && data.done ? data.done : 0;
+      updatePercent = total > 0 ? Math.min(100, done / total * 100) : 0;
+      if (updateState === 'downloading') renderUpdate();
+    } else if (type === 'update-ready') {
+      updateState = 'ready';
+      renderUpdate();
+      toast('Mise à jour téléchargée. Touchez Installer.');
     }
   };
 
@@ -419,10 +532,19 @@
     window.addEventListener('online', checkOnline);
     window.addEventListener('offline', checkOnline);
 
+    var updateBtn = $('#updateBtn');
+    if (updateBtn) updateBtn.addEventListener('click', onUpdateClick);
+    var checkBtn = $('#checkUpdateBtn');
+    if (checkBtn) checkBtn.addEventListener('click', function () { checkUpdate(true); });
+    renderUpdate();
+
     renderAll();
     checkOnline();
     showTab('library');
     setInterval(checkOnline, 4000);
+    setTimeout(function () {
+      if (hasNative() && Native.checkUpdate && navigator.onLine !== false) checkUpdate(false);
+    }, 2500);
   }
 
   if (document.readyState === 'loading') {
