@@ -342,6 +342,27 @@ main::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .foot { font-size: 11px; color: #5e6880; line-height: 1.55; text-align: center; padding: 6px 8px 0; }
 
+/* ---------- Mise à jour ---------- */
+.update-card {
+  background:
+    radial-gradient(380px 160px at 100% 0%, rgba(33, 208, 122, 0.2), transparent 70%),
+    var(--card);
+  border: 1px solid rgba(33, 208, 122, 0.38);
+  border-radius: 18px; padding: 14px; margin-bottom: 10px;
+}
+.update-card[hidden] { display: none; }
+.update-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.update-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 1.1px;
+  color: #9df5c8; background: rgba(33, 208, 122, 0.2);
+  border: 1px solid rgba(33, 208, 122, 0.4);
+  padding: 4px 9px; border-radius: 999px;
+}
+.update-version { font-size: 14px; font-weight: 800; }
+.update-text { font-size: 13px; color: #b6bfd2; line-height: 1.5; margin-bottom: 10px; }
+.update-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.bar[hidden] { display: none; }
+
 /* ---------- Player bar ---------- */
 .player {
   position: fixed; left: 10px; right: 10px;
