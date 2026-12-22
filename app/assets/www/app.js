@@ -3,6 +3,7 @@
 
   var KEY_CAT = 'mi_catalog_v1';
   var KEY_FAV = 'mi_favs_v1';
+  var KEY_LIMIT = 'mi_limit_v1';
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -19,6 +20,7 @@
   var updateState = 'idle'; // idle | downloading | ready | permission
   var updatePercent = 0;
   var checkManual = false;
+  var syncLimit = 100;
 
   function load() {
     try {
@@ -33,6 +35,10 @@
       var favs = JSON.parse(localStorage.getItem(KEY_FAV) || '[]');
       if (Array.isArray(favs)) favorites = new Set(favs);
     } catch (e) { favorites = new Set(); }
+    try {
+      var lim = parseInt(localStorage.getItem(KEY_LIMIT) || '100', 10);
+      if (lim > 0) syncLimit = lim;
+    } catch (e) { syncLimit = 100; }
   }
 
   function saveCatalog() {
@@ -287,6 +293,19 @@
     [$('#searchBtn'), $('#trendBtn')].forEach(function (b) { if (b) b.disabled = !online || syncing; });
   }
 
+  function renderLimits() {
+    $$('#limitChoices .limit-btn').forEach(function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-limit')) === syncLimit);
+    });
+  }
+
+  function setLimit(n) {
+    if (!n || n <= 0) return;
+    syncLimit = n;
+    try { localStorage.setItem(KEY_LIMIT, String(n)); } catch (e) {}
+    renderLimits();
+  }
+
   function startSync(mode, query) {
     if (syncing) return;
     if (!hasNative()) { toast('Synchronisation indisponible.'); return; }
@@ -302,7 +321,7 @@
     $('#syncTitle').textContent = mode === 'search' ? 'Recherche « ' + query.trim() + ' »' : 'Synchronisation des tendances';
     $('#syncText').textContent = 'Connexion à MyInstants…';
     $('#syncBar').style.width = '2%';
-    Native.sync(mode, query ? query.trim() : '', mode === 'search' ? 3 : 4);
+    Native.sync(mode, query ? query.trim() : '', syncLimit || 100);
   }
 
   function onProgress(d) {
@@ -361,7 +380,7 @@
     try {
       if (hasNative() && Native.appVersion) return String(Native.appVersion());
     } catch (e) {}
-    return '1.3';
+    return '1.4';
   }
 
   function renderUpdate() {
@@ -504,6 +523,14 @@
     });
     $('#searchBtn').addEventListener('click', function () { startSync('search', $('#searchInput').value); });
     $('#trendBtn').addEventListener('click', function () { startSync('trending', ''); });
+    var limitBox = $('#limitChoices');
+    if (limitBox) {
+      limitBox.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-limit]');
+        if (b) setLimit(Number(b.getAttribute('data-limit')));
+      });
+    }
+    renderLimits();
     $('#cancelBtn').addEventListener('click', function () {
       if (hasNative()) Native.cancelSync();
       $('#syncText').textContent = 'Annulation…';
