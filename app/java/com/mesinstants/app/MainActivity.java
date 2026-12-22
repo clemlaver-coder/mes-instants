@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
     private static final String BASE = "https://www.myinstants.com";
     private static final String UA =
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
-    private static final int MAX_PAGES = 12;
+    private static final int MAX_PAGES = 20;
 
     private static final Pattern SOUND_PATTERN = Pattern.compile(
             "small-button-background\"\\s+style=\"background-color:\\s*(#[0-9A-Fa-f]{3,8})[^\"]*\"[^>]*>\\s*</div>\\s*<button[^>]*?onclick=\"play\\('([^']+)',\\s*'[^']*',\\s*'([^']+)'\\)\"[\\s\\S]{0,900}?class=\"instant-link[^\"]*\">([^<]+)</a>");
@@ -165,18 +165,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void sync(String mode, String query, int pages) {
+        public void sync(String mode, String query, int count) {
             if (syncing) return;
             syncing = true;
             cancelRequested = false;
             final String fMode = mode == null ? "trending" : mode;
             final String fQuery = query == null ? "" : query;
-            final int fPages = Math.max(1, Math.min(MAX_PAGES, pages));
+            final int asked = count <= 0 ? 100 : count;
+            // 1 à 12 : ancienne interface qui envoyait un nombre de pages.
+            final int fLimit = Math.max(1, Math.min(1000, asked <= 12 ? asked * 36 : asked));
+            final int fPages = Math.max(1, Math.min(MAX_PAGES, (fLimit + 29) / 30 + 1));
             Thread t = new Thread(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        doSync(fMode, fQuery, fPages);
+                        doSync(fMode, fQuery, fPages, fLimit);
                     } catch (Exception e) {
                         emitError("Erreur de synchronisation : " + e.getMessage());
                     } finally {
@@ -347,7 +350,7 @@ public class MainActivity extends Activity {
     // Sync with myinstants.com
     // ------------------------------------------------------------------
 
-    private void doSync(String mode, String query, int pages) {
+    private void doSync(String mode, String query, int pages, int limit) {
         List<String> urls = new ArrayList<>();
         if ("search".equals(mode)) {
             String q;
@@ -382,6 +385,7 @@ public class MainActivity extends Activity {
             int before = found.size();
             parseSounds(html, found);
             if (i > 0 && found.size() == before) break;
+            if (found.size() >= limit) break;
         }
 
         if (cancelRequested) {
@@ -397,7 +401,9 @@ public class MainActivity extends Activity {
             return;
         }
 
-        final List<Sound> list = new ArrayList<>(found.values());
+        List<Sound> selected = new ArrayList<>(found.values());
+        if (selected.size() > limit) selected = new ArrayList<>(selected.subList(0, limit));
+        final List<Sound> list = selected;
         final int total = list.size();
         int already = 0;
         final List<Sound> toDownload = new ArrayList<>();
