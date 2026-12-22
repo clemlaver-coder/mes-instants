@@ -27,6 +27,14 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
+      - name: Clé de signature fixe
+        run: |
+          mkdir -p keystore
+          if [ ! -f keystore/mesinstants.jks ] && [ -f keystore/mesinstants.jks.b64 ]; then
+            base64 -d keystore/mesinstants.jks.b64 > keystore/mesinstants.jks
+          fi
+          ls -la keystore
+
       - name: Images des boutons
         run: |
           mkdir -p app/assets/www/img
@@ -47,18 +55,19 @@ jobs:
       - name: Publier la version avec l'APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1
-          name: Mes Instants 1.1
+          tag_name: v1.2
+          name: Mes Instants 1.2
           body: |
             Application Mes Instants : les sons de MyInstants, disponibles hors connexion.
 
-            Téléchargez MesInstants-1.1.apk et installez-le sur un téléphone Android 7.0 ou plus récent.
-          files: MesInstants-1.1.apk
+            Nouveau : l'application vérifie les mises à jour sur GitHub et installe la nouvelle version directement.
+          files: MesInstants-1.2.apk
 
       - name: Enregistrer l'APK dans le dépôt
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f MesInstants-1.1.apk
-          git diff --cached --quiet || git commit -m "Ajoute l'APK MesInstants-1.1.apk construit"
+          git rm -q --ignore-unmatch MesInstants-1.1.apk
+          git add -f MesInstants-1.2.apk
+          git diff --cached --quiet || git commit -m "Ajoute l'APK MesInstants-1.2.apk construit"
           git push

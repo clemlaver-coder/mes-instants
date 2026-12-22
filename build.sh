@@ -11,9 +11,14 @@ export PATH="$JDK/bin:$PATH"
 
 OUT="$ROOT/build"
 APP="$ROOT/app"
-APK_NAME="MesInstants-1.1.apk"
+APK_NAME="MesInstants-1.2.apk"
 KEYSTORE="$ROOT/keystore/mesinstants.jks"
 KS_PASS="mesinstants"
+
+# Clé de signature : si le fichier binaire manque, le décoder depuis le texte base64 du dépôt
+if [ ! -f "$KEYSTORE" ] && [ -f "$KEYSTORE.b64" ]; then
+  base64 -d "$KEYSTORE.b64" > "$KEYSTORE"
+fi
 
 if [ ! -f "$BT/aapt2" ]; then echo "Android build-tools introuvables: $BT"; exit 1; fi
 if [ ! -f "$AJ" ]; then echo "android.jar introuvable: $AJ"; exit 1; fi
