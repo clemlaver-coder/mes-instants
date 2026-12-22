@@ -7,21 +7,21 @@ Application non officielle, sans lien avec MyInstants.
 ## Télécharger l'APK
 
 - Page des versions : https://github.com/clemlaver-coder/mes-instants/releases/latest
-- Lien direct : https://github.com/clemlaver-coder/mes-instants/releases/download/v1.2/MesInstants-1.2.apk
-- Fichier dans le dépôt : [MesInstants-1.2.apk](MesInstants-1.2.apk)
+- Lien direct : https://github.com/clemlaver-coder/mes-instants/releases/download/v1.3/MesInstants-1.3.apk
+- Fichier dans le dépôt : [MesInstants-1.3.apk](MesInstants-1.3.apk)
 
 Android 7.0 ou plus récent. Pour installer : ouvrez le fichier sur le téléphone, puis autorisez l'installation depuis cette source si Android le demande.
 
-Si la version 1.1 (avec une autre clé de signature) est déjà installée, désinstallez-la une fois avant d'installer la 1.2. Ensuite, les mises à jour s'installent par-dessus.
+Si la version 1.1 (avec une autre clé de signature) est déjà installée, désinstallez-la une fois avant d'installer la version 1.3. Ensuite, les mises à jour s'installent par-dessus.
 
 ## Fonctions
 
 - **Mes sons** : tableau de boutons brillants comme sur MyInstants. Chaque bouton reprend la couleur réelle du son sur le site. Touchez le bouton ou son titre pour jouer. Filtre local, favori (étoile), suppression (corbeille).
-- **Découvrir** : synchroniser les tendances ou les résultats d'une recherche (2 pages, jusqu'à ~72 sons par synchro).
+- **Découvrir** : synchroniser les tendances ou les résultats d'une recherche (4 pages pour les tendances, 3 pour une recherche, plus de 100 sons par synchro).
 - **Favoris** : liste des sons marqués d'une étoile.
 - **Hors ligne** : chaque son synchronisé est téléchargé en MP3 dans la mémoire de l'application. Il reste jouable sans réseau. La liste et les favoris sont gardés localement.
 - **Hors connexion** : la synchronisation est bloquée, un message s'affiche. Les sons déjà enregistrés restent disponibles.
-- **Mise à jour automatique** : au démarrage, l'application interroge la dernière version publiée sur GitHub (`releases/latest`). Si elle est plus récente, un encart « MISE À JOUR » apparaît dans l'onglet Découvrir. Le bouton « Mettre à jour » télécharge le nouvel APK depuis la version GitHub, puis lance l'installateur Android. Le bouton « Vérifier » de l'onglet Découvrir refait la recherche à la demande. Android demande d'autoriser l'installation depuis cette source au premier essai.
+- **Mise à jour automatique** : au démarrage, l'application cherche la dernière version publiée sur GitHub. Elle essaie plusieurs adresses dans l'ordre : l'API GitHub (`releases/latest`), la page des versions de github.com, le flux `releases.atom`, puis le fichier `version.json` du dépôt. Si une adresse est bloquée par le réseau ou limitée par GitHub, les suivantes prennent le relais. Si une version est plus récente, un encart « MISE À JOUR » apparaît dans l'onglet Découvrir. Le bouton « Mettre à jour » télécharge le nouvel APK depuis la version GitHub, puis lance l'installateur Android. Le bouton « Vérifier » de l'onglet Découvrir refait la recherche à la demande. Android demande d'autoriser l'installation depuis cette source au premier essai.
 
 ## Comment marche la synchronisation
 
@@ -31,14 +31,16 @@ Source : `app/java/com/mesinstants/app/MainActivity.java`.
 
 ## Structure
 
-- `app/java/.../MainActivity.java` : WebView, pont JavaScript (synchro, téléchargement, lecture audio avec MediaPlayer, suppression, taille du stockage, vérification et téléchargement des mises à jour).
+- `app/java/.../MainActivity.java` : WebView, pont JavaScript (synchro, téléchargement, lecture audio avec MediaPlayer, suppression, taille du stockage).
+- `app/java/.../Updater.java` : vérification et téléchargement des mises à jour depuis GitHub (plusieurs sources), lancement de l'installateur.
 - `app/java/.../ApkProvider.java` : fournit l'APK téléchargé à l'installateur Android.
 - `app/assets/www/` : interface (HTML, CSS, JS).
 - `app/assets/www/img/` : images des boutons brillants (sprite et ombre), téléchargées par le workflow.
 - `app/res/` : icônes, thème, textes.
 - `build.sh` : construction de l'APK sans Gradle (aapt2, javac, d8, zipalign, apksigner).
 - `tools/IconGen.java` : génère les icônes.
-- `.github/workflows/build.yml` : construit l'APK sur GitHub et le publie dans la version v1.2.
+- `.github/workflows/build.yml` : construit l'APK sur GitHub et le publie dans la version v1.3.
+- `version.json` : numéro de la dernière version, lu par l'application si les autres adresses GitHub échouent.
 - `keystore/mesinstants.jks` : clé de signature (mot de passe `mesinstants`). `keystore/mesinstants.jks.b64` est la même clé en texte, utilisée par le workflow GitHub pour signer chaque version avec la même clé : les mises à jour s'installent alors par-dessus l'ancienne version.
 
 ## Publier une nouvelle version
@@ -46,7 +48,8 @@ Source : `app/java/com/mesinstants/app/MainActivity.java`.
 1. Changer `android:versionName` (et `android:versionCode`) dans `app/AndroidManifest.xml`.
 2. Changer `APK_NAME` dans `build.sh`.
 3. Changer le tag et le nom de la version dans `.github/workflows/build.yml` (`tag_name: vX.Y`, `files: MesInstants-X.Y.apk`).
-4. Pousser sur `main`. Le workflow construit l'APK, crée la version GitHub et l'enregistre dans le dépôt. Les téléphones installés voient la mise à jour au prochain lancement.
+4. Mettre le même numéro dans `version.json` (`{"version":"X.Y"}`).
+5. Pousser sur `main`. Le workflow construit l'APK, crée la version GitHub et l'enregistre dans le dépôt. Les téléphones installés voient la mise à jour au prochain lancement.
 
 ## Reconstruire l'APK sur son ordinateur
 

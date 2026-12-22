@@ -55,19 +55,21 @@ jobs:
       - name: Publier la version avec l'APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2
-          name: Mes Instants 1.2
+          tag_name: v1.3
+          name: Mes Instants 1.3
           body: |
             Application Mes Instants : les sons de MyInstants, disponibles hors connexion.
 
-            Nouveau : l'application vérifie les mises à jour sur GitHub et installe la nouvelle version directement.
-          files: MesInstants-1.2.apk
+            Nouveau :
+            - Vérification des mises à jour plus fiable : plusieurs adresses GitHub sont essayées.
+            - Synchronisation jusqu'à 4 pages : plus de 100 sons d'un coup.
+          files: MesInstants-1.3.apk
 
       - name: Enregistrer l'APK dans le dépôt
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -q --ignore-unmatch MesInstants-1.1.apk
-          git add -f MesInstants-1.2.apk
-          git diff --cached --quiet || git commit -m "Ajoute l'APK MesInstants-1.2.apk construit"
+          git rm -q --ignore-unmatch MesInstants-1.2.apk
+          git add -f MesInstants-1.3.apk
+          git diff --cached --quiet || git commit -m "Ajoute l'APK MesInstants-1.3.apk construit"
           git push
