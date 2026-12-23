@@ -14,12 +14,16 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipFile;
 
 /**
  * Mises à jour depuis les versions GitHub du dépôt mes-instants.
@@ -39,6 +43,8 @@ class Updater {
             "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String APK_URL_PREFIX =
             "https://github.com/" + REPO + "/releases/download/";
+    private static final String RAW_APK_BASE =
+            "https://raw.githubusercontent.com/" + REPO + "/main/";
     private static final String RELEASES_LATEST =
             "https://github.com/" + REPO + "/releases/latest";
     private static final String RELEASES_ATOM =
@@ -81,7 +87,18 @@ class Updater {
 
     void download(final String version, final String url) {
         if (downloading) return;
-        if (url == null || !url.startsWith(APK_URL_PREFIX) || !url.endsWith(".apk")) {
+        final String ver = cleanVersion(version);
+        final List<String> candidates = new ArrayList<>();
+        if (url != null && url.startsWith(APK_URL_PREFIX) && url.endsWith(".apk")) {
+            candidates.add(url);
+        }
+        if (!ver.isEmpty()) {
+            String release = APK_URL_PREFIX + "v" + ver + "/MesInstants-" + ver + ".apk";
+            if (!candidates.contains(release)) candidates.add(release);
+            String raw = RAW_APK_BASE + "MesInstants-" + ver + ".apk";
+            if (!candidates.contains(raw)) candidates.add(raw);
+        }
+        if (candidates.isEmpty()) {
             emitError("Lien de mise à jour invalide.");
             return;
         }
@@ -90,11 +107,17 @@ class Updater {
             @Override
             public void run() {
                 try {
-                    boolean ok = doDownload(url);
-                    if (ok) emitReady(version);
-                    else emitError("Téléchargement de la mise à jour impossible.");
+                    boolean ok = false;
+                    for (int i = 0; i < candidates.size() && !ok; i++) {
+                        ok = doDownload(candidates.get(i));
+                    }
+                    if (ok) {
+                        emitReady(version);
+                    } else {
+                        emitError("Téléchargement de la mise à jour impossible. Touchez « Ouvrir dans le navigateur ».");
+                    }
                 } catch (Exception e) {
-                    emitError("Téléchargement de la mise à jour impossible.");
+                    emitError("Téléchargement de la mise à jour impossible. Touchez « Ouvrir dans le navigateur ».");
                 } finally {
                     downloading = false;
                 }
@@ -103,9 +126,26 @@ class Updater {
         t.start();
     }
 
+    // Ouvre la page de téléchargement dans le navigateur du téléphone (secours).
+    boolean openInBrowser(String url) {
+        String target = RELEASES_LATEST;
+        if (url != null && url.startsWith(APK_URL_PREFIX) && url.endsWith(".apk")) {
+            target = url;
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            return true;
+        } catch (Exception e) {
+            emitError("Aucun navigateur disponible sur ce téléphone.");
+            return false;
+        }
+    }
+
     String install() {
         final File apk = updateApkFile();
-        if (!apk.exists() || apk.length() < 10000) return "missing";
+        if (!apk.exists() || apk.length() < 10000 || !isValidApk(apk)) return "missing";
         final boolean needPermission =
                 Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls();
         final Context app = ctx;
@@ -384,6 +424,14 @@ class Updater {
                 tmp.delete();
                 return false;
             }
+            if (total > 0 && written != total) {
+                tmp.delete();
+                return false;
+            }
+            if (!isValidApk(tmp)) {
+                tmp.delete();
+                return false;
+            }
             if (dst.exists()) dst.delete();
             if (!tmp.renameTo(dst)) return false;
             emitProgress(written, total > 0 ? total : written);
@@ -397,6 +445,27 @@ class Updater {
             return false;
         } finally {
             if (conn != null) conn.disconnect();
+        }
+    }
+
+    // Vérifie que le fichier est bien un APK complet (archive ZIP avec manifeste et code).
+    private static boolean isValidApk(File f) {
+        FileInputStream in = null;
+        ZipFile z = null;
+        try {
+            byte[] head = new byte[4];
+            in = new FileInputStream(f);
+            int n = in.read(head);
+            if (n < 4 || head[0] != 'P' || head[1] != 'K' || head[2] != 3 || head[3] != 4) return false;
+            z = new ZipFile(f);
+            return z.getEntry("AndroidManifest.xml") != null 
+                    && z.getEntry("classes.dex") != null
+                    && z.getEntry("META-INF/MANIFEST.MF") != null;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { if (in != null) in.close(); } catch (Exception ignored) {}
+            try { if (z != null) z.close(); } catch (Exception ignored) {}
         }
     }
 
