@@ -11,7 +11,7 @@ export PATH="$JDK/bin:$PATH"
 
 OUT="$ROOT/build"
 APP="$ROOT/app"
-APK_NAME="MesInstants-1.4.apk"
+APK_NAME="MesInstants-1.5.apk"
 KEYSTORE="$ROOT/keystore/mesinstants.jks"
 KS_PASS="mesinstants"
 
