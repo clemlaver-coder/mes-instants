@@ -7,17 +7,17 @@ Application non officielle, sans lien avec MyInstants.
 ## Télécharger l'APK
 
 - Page des versions : https://github.com/clemlaver-coder/mes-instants/releases/latest
-- Lien direct : https://github.com/clemlaver-coder/mes-instants/releases/download/v1.4/MesInstants-1.4.apk
-- Fichier dans le dépôt : [MesInstants-1.4.apk](MesInstants-1.4.apk)
+- Lien direct : https://github.com/clemlaver-coder/mes-instants/releases/download/v1.5/MesInstants-1.5.apk
+- Fichier dans le dépôt : [MesInstants-1.5.apk](MesInstants-1.5.apk)
 
 Android 7.0 ou plus récent. Pour installer : ouvrez le fichier sur le téléphone, puis autorisez l'installation depuis cette source si Android le demande.
 
-Si la version 1.1 (avec une autre clé de signature) est déjà installée, désinstallez-la une fois avant d'installer la version 1.4. Ensuite, les mises à jour s'installent par-dessus.
+Si la version 1.1 (avec une autre clé de signature) est déjà installée, désinstallez-la une fois avant d'installer la version 1.5. Ensuite, les mises à jour s'installent par-dessus.
 
 ## Fonctions
 
 - **Mes sons** : tableau de boutons brillants comme sur MyInstants. Chaque bouton reprend la couleur réelle du son sur le site. Touchez le bouton ou son titre pour jouer. Filtre local, favori (étoile), suppression (corbeille).
-- **Découvrir** : choisir le nombre de sons à télécharger (50, 100, 200 ou 500) puis synchroniser les tendances ou les résultats d'une recherche. Le choix est gardé sur le téléphone.
+- **Découvrir** : choisir le nombre de sons à télécharger (boutons 50, 100, 200, 500 ou un nombre entré au clavier, de 1 à 1000) puis synchroniser les tendances ou les résultats d'une recherche. Le choix est gardé sur le téléphone.
 - **Favoris** : liste des sons marqués d'une étoile.
 - **Hors ligne** : chaque son synchronisé est téléchargé en MP3 dans la mémoire de l'application. Il reste jouable sans réseau. La liste et les favoris sont gardés localement.
 - **Hors connexion** : la synchronisation est bloquée, un message s'affiche. Les sons déjà enregistrés restent disponibles.
@@ -39,7 +39,7 @@ Source : `app/java/com/mesinstants/app/MainActivity.java`.
 - `app/res/` : icônes, thème, textes.
 - `build.sh` : construction de l'APK sans Gradle (aapt2, javac, d8, zipalign, apksigner).
 - `tools/IconGen.java` : génère les icônes.
-- `.github/workflows/build.yml` : construit l'APK sur GitHub et le publie dans la version v1.4.
+- `.github/workflows/build.yml` : construit l'APK sur GitHub et le publie dans la version v1.5.
 - `version.json` : numéro de la dernière version, lu par l'application si les autres adresses GitHub échouent.
 - `keystore/mesinstants.jks` : clé de signature (mot de passe `mesinstants`). `keystore/mesinstants.jks.b64` est la même clé en texte, utilisée par le workflow GitHub pour signer chaque version avec la même clé : les mises à jour s'installent alors par-dessus l'ancienne version.
 
