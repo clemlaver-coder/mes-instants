@@ -390,7 +390,7 @@
     try {
       if (hasNative() && Native.appVersion) return String(Native.appVersion());
     } catch (e) {}
-    return '1.5';
+    return '1.6';
   }
 
   function renderUpdate() {
@@ -406,6 +406,7 @@
     $('#updateVersion').textContent = 'Version ' + updateInfo.version;
     var text = $('#updateText');
     var btn = $('#updateBtn');
+    var browserBtn = $('#updateBrowserBtn');
     var bar = $('#updateBar');
     var showBar = false;
     if (updateState === 'downloading') {
@@ -423,10 +424,11 @@
       btn.textContent = 'Réessayer';
       btn.disabled = false;
     } else {
-      text.textContent = 'La version ' + updateInfo.version + ' est disponible (vous avez la ' + appVersion() + ').';
+      text.textContent = 'La version ' + updateInfo.version + ' est disponible (vous avez la ' + appVersion() + '). Touchez « Mettre à jour ». Si rien ne se passe, touchez « Ouvrir dans le navigateur ».';
       btn.textContent = 'Mettre à jour';
       btn.disabled = false;
     }
+    if (browserBtn) browserBtn.hidden = updateState === 'downloading';
     if (bar && bar.parentNode) bar.parentNode.hidden = !showBar;
   }
 
@@ -489,11 +491,18 @@
       renderPlayer();
       updatePlayingTiles();
     } else if (type === 'update') {
+      var wasManual = checkManual;
       updateInfo = data || null;
       updateState = 'idle';
       renderUpdate();
       if (updateInfo && updateInfo.version) {
         toast('Mise à jour disponible : version ' + updateInfo.version);
+        if (wasManual) {
+          var card = $('#updateCard');
+          if (card && card.scrollIntoView) {
+            try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+          }
+        }
       }
       checkManual = false;
     } else if (type === 'update-none') {
@@ -586,6 +595,13 @@
 
     var updateBtn = $('#updateBtn');
     if (updateBtn) updateBtn.addEventListener('click', onUpdateClick);
+    var updateBrowserBtn = $('#updateBrowserBtn');
+    if (updateBrowserBtn) {
+      updateBrowserBtn.addEventListener('click', function () {
+        if (!updateInfo || !hasNative() || !Native.openUpdateBrowser) return;
+        Native.openUpdateBrowser(updateInfo.url || '');
+      });
+    }
     var checkBtn = $('#checkUpdateBtn');
     if (checkBtn) checkBtn.addEventListener('click', function () { checkUpdate(true); });
     renderUpdate();
