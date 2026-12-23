@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
     private static final String BASE = "https://www.myinstants.com";
     private static final String UA =
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
-    private static final int MAX_PAGES = 20;
+    private static final int MAX_PAGES = 40;
 
     private static final Pattern SOUND_PATTERN = Pattern.compile(
             "small-button-background\"\\s+style=\"background-color:\\s*(#[0-9A-Fa-f]{3,8})[^\"]*\"[^>]*>\\s*</div>\\s*<button[^>]*?onclick=\"play\\('([^']+)',\\s*'[^']*',\\s*'([^']+)'\\)\"[\\s\\S]{0,900}?class=\"instant-link[^\"]*\">([^<]+)</a>");
@@ -172,8 +172,7 @@ public class MainActivity extends Activity {
             final String fMode = mode == null ? "trending" : mode;
             final String fQuery = query == null ? "" : query;
             final int asked = count <= 0 ? 100 : count;
-            // 1 à 12 : ancienne interface qui envoyait un nombre de pages.
-            final int fLimit = Math.max(1, Math.min(1000, asked <= 12 ? asked * 36 : asked));
+            final int fLimit = Math.max(1, Math.min(1000, asked));
             final int fPages = Math.max(1, Math.min(MAX_PAGES, (fLimit + 29) / 30 + 1));
             Thread t = new Thread(new Runnable() {
                 @Override
