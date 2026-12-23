@@ -27,6 +27,7 @@
   font-size: 16px; font-weight: 800; text-align: center;
 }
 .limit-custom input:focus { outline: none; border-color: var(--accent); }
+.update-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 </style>
 </head>
 <body>
@@ -84,18 +85,6 @@
         <p>Les sons sont récupérés depuis le serveur MyInstants et enregistrés sur votre téléphone. Une fois synchronisés, ils fonctionnent hors connexion.</p>
       </div>
 
-      <div id="updateCard" class="update-card" hidden>
-        <div class="update-head">
-          <span class="update-badge">MISE À JOUR</span>
-          <span id="updateVersion" class="update-version"></span>
-        </div>
-        <div id="updateText" class="update-text"></div>
-        <div class="bar"><div id="updateBar" class="bar-fill"></div></div>
-        <div class="update-actions">
-          <button id="updateBtn" class="btn btn-primary" type="button">Mettre à jour</button>
-        </div>
-      </div>
-
       <div class="card">
         <label class="label" for="searchInput">Rechercher un son</label>
         <div class="search-row">
@@ -151,9 +140,22 @@
       <div class="card row">
         <div class="grow">
           <div class="card-title">Version de l'application</div>
-          <div id="appVersion" class="card-sub">Version 1.5</div>
+          <div id="appVersion" class="card-sub">Version 1.6</div>
         </div>
         <button id="checkUpdateBtn" class="btn btn-soft" type="button">Vérifier</button>
+      </div>
+
+      <div id="updateCard" class="update-card" hidden>
+        <div class="update-head">
+          <span class="update-badge">MISE À JOUR</span>
+          <span id="updateVersion" class="update-version"></span>
+        </div>
+        <div id="updateText" class="update-text"></div>
+        <div class="bar"><div id="updateBar" class="bar-fill"></div></div>
+        <div class="update-actions">
+          <button id="updateBrowserBtn" class="btn btn-soft" type="button">Ouvrir dans le navigateur</button>
+          <button id="updateBtn" class="btn btn-primary" type="button">Mettre à jour</button>
+        </div>
       </div>
 
       <p class="foot">Choisissez le nombre de boutons à télécharger (50, 100, 200 ou 500) ou entrez un nombre entre 1 et 1000 avant de synchroniser. Source : myinstants.com. Application non officielle, sans lien avec MyInstants.</p>
