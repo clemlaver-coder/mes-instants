@@ -19,6 +19,14 @@
   border-color: transparent; color: #fff;
   box-shadow: 0 8px 18px rgba(190, 80, 255, 0.35);
 }
+.limit-custom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.limit-custom label { flex: 1 1 auto; color: #cfd6e4; font-size: 14px; font-weight: 700; }
+.limit-custom input {
+  width: 96px; flex: 0 0 auto; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--line-strong); background: var(--bg-soft); color: #fff;
+  font-size: 16px; font-weight: 800; text-align: center;
+}
+.limit-custom input:focus { outline: none; border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -109,6 +117,10 @@
           <button class="limit-btn" type="button" data-limit="200">200</button>
           <button class="limit-btn" type="button" data-limit="500">500</button>
         </div>
+        <div class="limit-custom">
+          <label for="limitInput">Ou entrez un nombre (1 à 1000)</label>
+          <input id="limitInput" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="1000" step="1" placeholder="100" enterkeyhint="done" autocomplete="off" />
+        </div>
       </div>
 
       <div class="card row">
@@ -139,12 +151,12 @@
       <div class="card row">
         <div class="grow">
           <div class="card-title">Version de l'application</div>
-          <div id="appVersion" class="card-sub">Version 1.4</div>
+          <div id="appVersion" class="card-sub">Version 1.5</div>
         </div>
         <button id="checkUpdateBtn" class="btn btn-soft" type="button">Vérifier</button>
       </div>
 
-      <p class="foot">Choisissez le nombre de boutons à télécharger (50, 100, 200 ou 500) avant de synchroniser. Source : myinstants.com. Application non officielle, sans lien avec MyInstants.</p>
+      <p class="foot">Choisissez le nombre de boutons à télécharger (50, 100, 200 ou 500) ou entrez un nombre entre 1 et 1000 avant de synchroniser. Source : myinstants.com. Application non officielle, sans lien avec MyInstants.</p>
     </section>
 
     <!-- Favoris -->
