@@ -278,6 +278,11 @@ public class MainActivity extends Activity {
         public String installUpdate() {
             return updater.install();
         }
+
+        @JavascriptInterface
+        public boolean openUpdateBrowser(String url) {
+            return updater.openInBrowser(url);
+        }
     }
 
     // ------------------------------------------------------------------
