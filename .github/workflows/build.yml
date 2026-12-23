@@ -55,19 +55,19 @@ jobs:
       - name: Publier la version avec l'APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5
-          name: Mes Instants 1.5
+          tag_name: v1.6
+          name: Mes Instants 1.6
           body: |
             Application Mes Instants : les sons de MyInstants, disponibles hors connexion.
 
-            Nouveau : on peut entrer un nombre au clavier (de 1 à 1000) en plus des boutons 50, 100, 200 et 500.
-          files: MesInstants-1.5.apk
+            Nouveau : la mise à jour est plus fiable. Le bouton « Mettre à jour » essaie plusieurs liens de téléchargement et vérifie le fichier. Un bouton « Ouvrir dans le navigateur » permet de télécharger l'APK si le téléphone bloque l'installation directe. L'encart de mise à jour est placé juste sous le bouton « Vérifier ».
+          files: MesInstants-1.6.apk
 
       - name: Enregistrer l'APK dans le dépôt
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -q --ignore-unmatch MesInstants-1.4.apk
-          git add -f MesInstants-1.5.apk
-          git diff --cached --quiet || git commit -m "Ajoute l'APK MesInstants-1.5.apk construit"
+          git rm -q --ignore-unmatch MesInstants-1.5.apk
+          git add -f MesInstants-1.6.apk
+          git diff --cached --quiet || git commit -m "Ajoute l'APK MesInstants-1.6.apk construit"
           git push
