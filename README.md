@@ -7,12 +7,12 @@ Application non officielle, sans lien avec MyInstants.
 ## Télécharger l'APK
 
 - Page des versions : https://github.com/clemlaver-coder/mes-instants/releases/latest
-- Lien direct : https://github.com/clemlaver-coder/mes-instants/releases/download/v1.5/MesInstants-1.5.apk
-- Fichier dans le dépôt : [MesInstants-1.5.apk](MesInstants-1.5.apk)
+- Lien direct : https://github.com/clemlaver-coder/mes-instants/releases/download/v1.6/MesInstants-1.6.apk
+- Fichier dans le dépôt : [MesInstants-1.6.apk](MesInstants-1.6.apk)
 
 Android 7.0 ou plus récent. Pour installer : ouvrez le fichier sur le téléphone, puis autorisez l'installation depuis cette source si Android le demande.
 
-Si la version 1.1 (avec une autre clé de signature) est déjà installée, désinstallez-la une fois avant d'installer la version 1.5. Ensuite, les mises à jour s'installent par-dessus.
+Si la version 1.1 (avec une autre clé de signature) est déjà installée, désinstallez-la une fois avant d'installer la version 1.6. Ensuite, les mises à jour s'installent par-dessus.
 
 ## Fonctions
 
@@ -21,7 +21,7 @@ Si la version 1.1 (avec une autre clé de signature) est déjà installée, dés
 - **Favoris** : liste des sons marqués d'une étoile.
 - **Hors ligne** : chaque son synchronisé est téléchargé en MP3 dans la mémoire de l'application. Il reste jouable sans réseau. La liste et les favoris sont gardés localement.
 - **Hors connexion** : la synchronisation est bloquée, un message s'affiche. Les sons déjà enregistrés restent disponibles.
-- **Mise à jour automatique** : au démarrage, l'application cherche la dernière version publiée sur GitHub. Elle essaie plusieurs adresses dans l'ordre : l'API GitHub (`releases/latest`), la page des versions de github.com, le flux `releases.atom`, puis le fichier `version.json` du dépôt. Si une adresse est bloquée par le réseau ou limitée par GitHub, les suivantes prennent le relais. Si une version est plus récente, un encart « MISE À JOUR » apparaît dans l'onglet Découvrir. Le bouton « Mettre à jour » télécharge le nouvel APK depuis la version GitHub, puis lance l'installateur Android. Le bouton « Vérifier » de l'onglet Découvrir refait la recherche à la demande. Android demande d'autoriser l'installation depuis cette source au premier essai.
+- **Mise à jour automatique** : au démarrage, l'application cherche la dernière version publiée sur GitHub. Elle essaie plusieurs adresses dans l'ordre : l'API GitHub (`releases/latest`), la page des versions de github.com, le flux `releases.atom`, puis le fichier `version.json` du dépôt. Si une adresse est bloquée par le réseau ou limitée par GitHub, les suivantes prennent le relais. Si une version est plus récente, un encart « MISE À JOUR » apparaît dans l'onglet Découvrir, juste sous le bouton « Vérifier ». Le bouton « Mettre à jour » télécharge le nouvel APK depuis la version GitHub (avec plusieurs liens de secours : version GitHub, puis copie de l'APK dans le dépôt), vérifie le fichier, puis lance l'installateur Android. Le bouton « Ouvrir dans le navigateur » télécharge l'APK avec le navigateur du téléphone si l'installation directe est bloquée. Le bouton « Vérifier » de l'onglet Découvrir refait la recherche à la demande. Android demande d'autoriser l'installation depuis cette source au premier essai.
 
 ## Comment marche la synchronisation
 
@@ -39,7 +39,7 @@ Source : `app/java/com/mesinstants/app/MainActivity.java`.
 - `app/res/` : icônes, thème, textes.
 - `build.sh` : construction de l'APK sans Gradle (aapt2, javac, d8, zipalign, apksigner).
 - `tools/IconGen.java` : génère les icônes.
-- `.github/workflows/build.yml` : construit l'APK sur GitHub et le publie dans la version v1.5.
+- `.github/workflows/build.yml` : construit l'APK sur GitHub et le publie dans la version v1.6.
 - `version.json` : numéro de la dernière version, lu par l'application si les autres adresses GitHub échouent.
 - `keystore/mesinstants.jks` : clé de signature (mot de passe `mesinstants`). `keystore/mesinstants.jks.b64` est la même clé en texte, utilisée par le workflow GitHub pour signer chaque version avec la même clé : les mises à jour s'installent alors par-dessus l'ancienne version.
 
