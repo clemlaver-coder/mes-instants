@@ -37,7 +37,7 @@
     } catch (e) { favorites = new Set(); }
     try {
       var lim = parseInt(localStorage.getItem(KEY_LIMIT) || '100', 10);
-      if (lim > 0) syncLimit = lim;
+      if (lim > 0) syncLimit = Math.min(1000, lim);
     } catch (e) { syncLimit = 100; }
   }
 
@@ -293,16 +293,26 @@
     [$('#searchBtn'), $('#trendBtn')].forEach(function (b) { if (b) b.disabled = !online || syncing; });
   }
 
-  function renderLimits() {
+  function markLimitButtons() {
     $$('#limitChoices .limit-btn').forEach(function (b) {
       b.classList.toggle('active', Number(b.getAttribute('data-limit')) === syncLimit);
     });
   }
 
-  function setLimit(n) {
-    if (!n || n <= 0) return;
+  function renderLimits() {
+    markLimitButtons();
+    var inp = $('#limitInput');
+    if (inp) inp.value = String(syncLimit);
+  }
+
+  function saveLimit(n) {
     syncLimit = n;
     try { localStorage.setItem(KEY_LIMIT, String(n)); } catch (e) {}
+  }
+
+  function setLimit(n) {
+    if (!n || n <= 0) return;
+    saveLimit(Math.min(1000, Math.round(n)));
     renderLimits();
   }
 
@@ -380,7 +390,7 @@
     try {
       if (hasNative() && Native.appVersion) return String(Native.appVersion());
     } catch (e) {}
-    return '1.4';
+    return '1.5';
   }
 
   function renderUpdate() {
@@ -528,6 +538,21 @@
       limitBox.addEventListener('click', function (e) {
         var b = e.target.closest('[data-limit]');
         if (b) setLimit(Number(b.getAttribute('data-limit')));
+      });
+    }
+    var limitInput = $('#limitInput');
+    if (limitInput) {
+      limitInput.addEventListener('input', function () {
+        var v = parseInt(limitInput.value, 10);
+        if (!v || v < 1 || v > 1000) return;
+        saveLimit(v);
+        markLimitButtons();
+      });
+      limitInput.addEventListener('change', function () {
+        var v = parseInt(limitInput.value, 10);
+        if (!v || v < 1) v = 1;
+        if (v > 1000) v = 1000;
+        setLimit(v);
       });
     }
     renderLimits();
